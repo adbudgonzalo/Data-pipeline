@@ -1,0 +1,17 @@
+.env
+airflow/logs/
+data/processed/
+*.parquet
+*.csv
+.DS_Store
+__pycache__/
+dbt/target/
+dbt/dbt_packages/
+# Logs de Airflow
+airflow/logs/
+
+# Datos locales
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
