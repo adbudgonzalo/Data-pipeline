@@ -20,13 +20,13 @@ with DAG(
     tags=['enterprise', 'spark', 'dbt', 'postgres'],
 ) as dag:
 
-    # Tarea 1: Ejecución del proceso Batch distribuido con Spark
+    # Tarea 1: Ingesta batch distribuida con Spark (Jinja template para variable)
     run_spark_ingestion = BashOperator(
         task_id='run_spark_ingestion',
         bash_command=(
             'docker exec '
             '-e POSTGRES_USER=postgres '
-            '-e POSTGRES_PASSWORD=postgres_enterprise_pass '
+            '-e POSTGRES_PASSWORD={{ var.value.POSTGRES_PASSWORD }} '
             '-e POSTGRES_DB=enterprise_db '
             'spark_master /opt/spark/bin/spark-submit '
             '--master spark://spark-master:7077 '
@@ -35,17 +35,17 @@ with DAG(
         )
     )
 
-    # Tarea 2: Ejecución de las transformaciones declarativas con dbt
+    # Tarea 2: Transformaciones con dbt (Exportamos variable para el profiles.yml)
     run_dbt_transformations = BashOperator(
         task_id='run_dbt_transformations',
-        bash_command='cd /opt/airflow/dbt_project && dbt run --profiles-dir .'
+        bash_command='export POSTGRES_PASSWORD={{ var.value.POSTGRES_PASSWORD }} && cd /opt/airflow/dbt/dbt_project && dbt run --profiles-dir ..'
     )
 
-    # Tarea 3: Pruebas automatizadas de calidad de datos con dbt test
+    # Tarea 3: Tests de calidad de datos con dbt (Exportamos variable para el profiles.yml)
     run_dbt_tests = BashOperator(
         task_id='run_dbt_tests',
-        bash_command='cd /opt/airflow/dbt_project && dbt test --profiles-dir .'
+        bash_command='export POSTGRES_PASSWORD={{ var.value.POSTGRES_PASSWORD }} && cd /opt/airflow/dbt/dbt_project && dbt test --profiles-dir ..'
     )
 
-    # Definición del Lineage y Orden de Ejecución Secuencial
+    # Lineage / Dependencias de ejecución
     run_spark_ingestion >> run_dbt_transformations >> run_dbt_tests

@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: stg_ventas
+    description: "Capa staging de ventas limpias desde la ingesta en Spark/Parquet."
+    columns:
+      - name: id_venta
+        description: "Identificador único de la venta."
+        tests:
+          - unique
+          - not_null
+      - name: monto_total
+        description: "Monto total calculado (cantidad * precio_unitario)."
+        tests:
+          - not_null
+
+  - name: dim_ventas
+    description: "Capa mart/dimensión de ventas listas para consumo."
+    columns:
+      - name: id_venta
+        description: "Clave primaria de la dimensión de ventas."
+        tests:
+          - unique
+          - not_null
+      - name: monto_total
+        description: "Monto total de la venta."
+        tests:
+          - not_null

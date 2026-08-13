@@ -1,0 +1,12 @@
+postgres:
+  outputs:
+    dev:
+      type: postgres
+      host: postgres
+      user: postgres
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      port: 5432
+      dbname: enterprise_db
+      schema: public
+      threads: 1
+  target: dev

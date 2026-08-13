@@ -14,6 +14,7 @@ x-airflow-common: &airflow-common
     - ./src:/opt/airflow/src
     - ./data:/opt/airflow/data
     - ./dbt:/opt/airflow/dbt
+    - /var/run/docker.sock:/var/run/docker.sock  #agregado
   user: "${AIRFLOW_UID:-50000}:0"
   networks:
     - data_network
@@ -86,7 +87,7 @@ services:
       --firstname Enterprise --lastname Admin
       --role Admin
       --email ${AIRFLOW_ADMIN_EMAIL}"
-      
+
   airflow-webserver:
     <<: *airflow-common
     container_name: airflow_webserver
@@ -113,6 +114,18 @@ services:
         condition: service_completed_successfully
 
   # Observabilidad
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres_exporter
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
+    ports:
+      - "9187:9187"
+    depends_on:
+      - postgres
+    networks:
+      - data_network
+
   prometheus:
     image: prom/prometheus:v2.47.0
     container_name: prometheus
@@ -122,6 +135,8 @@ services:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
       - data_network
+    depends_on:
+      - postgres-exporter
 
   grafana:
     image: grafana/grafana:10.1.0
@@ -132,6 +147,7 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
     networks:
       - data_network
     depends_on:
